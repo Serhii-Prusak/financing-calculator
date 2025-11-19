@@ -31,6 +31,11 @@ import {
   calculateAnnuityMonthlyStartTotal,
 } from '../lib/calculations';
 import { formatCurrency, formatPercentage } from '../lib/formatters';
+import {
+  calculateNPVFromCashflows,
+  calculateIRR,
+  calculatePaybackPeriod,
+} from '../lib/advancedCalculations';
 
 import { Card, CardContent } from './ui/Card';
 import { Button } from './ui/Button';
@@ -39,6 +44,7 @@ import { ConfigCard } from './ConfigCard';
 import { SliderRow } from './SliderRow';
 import { KPI } from './KPI';
 import { YearlyPivot } from './YearlyPivot';
+import { ValidationWarnings } from './ValidationWarnings';
 
 export function FinancingSimulator() {
   const [params, setParams] = useState<FinancingParameters>(DEFAULT_PARAMETERS);
@@ -92,6 +98,24 @@ export function FinancingSimulator() {
   );
   const stats10y = useMemo(() => calculateHorizonStats(params, monthly, 10), [params, monthly]);
 
+  // Advanced metrics
+  const npvFromCashflows = useMemo(
+    () => calculateNPVFromCashflows(params, monthly, params.horizonYears),
+    [params, monthly]
+  );
+  const npvFromCashflows10y = useMemo(
+    () => calculateNPVFromCashflows(params, monthly, 10),
+    [params, monthly]
+  );
+  const irr = useMemo(
+    () => calculateIRR(params, monthly, params.horizonYears),
+    [params, monthly]
+  );
+  const paybackPeriod = useMemo(
+    () => calculatePaybackPeriod(params, monthly),
+    [params, monthly]
+  );
+
   // Reset all parameters
   const onResetAll = () => {
     setParams(DEFAULT_PARAMETERS);
@@ -110,6 +134,8 @@ export function FinancingSimulator() {
           </Button>
         </div>
       </div>
+
+      <ValidationWarnings params={params} />
 
       <Tabs defaultValue="inputs" className="space-y-6">
         <TabsList>
@@ -597,6 +623,28 @@ export function FinancingSimulator() {
                 <KPI
                   label="Monthly deposit needed (bank rate, 10y)"
                   value={formatCurrency(stats10y.pvMonthly)}
+                />
+                <div className="h-px bg-gray-300 my-2" />
+                <h3 className="font-semibold text-sm">Advanced Metrics</h3>
+                <KPI
+                  label="NPV from cashflows (horizon)"
+                  value={formatCurrency(npvFromCashflows)}
+                />
+                <KPI
+                  label="NPV from cashflows (10y)"
+                  value={formatCurrency(npvFromCashflows10y)}
+                />
+                <KPI
+                  label="IRR (Internal Rate of Return)"
+                  value={irr !== null ? formatPercentage(irr) : 'N/A'}
+                />
+                <KPI
+                  label="Payback period"
+                  value={
+                    paybackPeriod !== null
+                      ? `${paybackPeriod} months (${(paybackPeriod / 12).toFixed(1)} yrs)`
+                      : 'Beyond horizon'
+                  }
                 />
               </CardContent>
             </Card>
